@@ -66,9 +66,8 @@ objectives:
     lunar_sim:
       - "lunar_sim_behaviors::LunarSimBehaviorsLoader"
     qrb:
-      - "qrb_yolo_behavior::QrbYoloBehaviorBehaviorsLoader"
-      - "qrb_people_reid::QrbPeopleReidBehaviorsLoader"
-      - "qrb_target_tracking::QrbTargetTrackingBehaviorsLoader"
+      - "qrb_behaviors::QrbBehaviorsLoader"
+      - "qrb_followme_behaviors::QrbFollowmeBehaviorsLoader"
   objective_library_paths:
     core_objectives:
       package_name: "moveit_pro_objectives"
@@ -76,7 +75,7 @@ objectives:
     mujoco_objectives:
       package_name: "moveit_pro_objectives"
       relative_path: "objectives/mujoco"
-    qrb_remote_assistant_objectives:
+    qrb_followme_objectives:
       package_name: "qrb_followme"
       relative_path: "objectives"
   waypoints_file:

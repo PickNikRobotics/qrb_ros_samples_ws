@@ -11,8 +11,8 @@
 #include <qrb_ros_tensor_list_msgs/msg/tensor.hpp>
 #include <cv_bridge/cv_bridge.hpp>
 
-#include "qrb_ros_people_reid/srv/extract_feature.hpp"
-#include "qrb_ros_people_reid/srv/compute_similarity.hpp"
+#include "qrb_ros_people_reid_msgs/srv/extract_feature.hpp"
+#include "qrb_ros_people_reid_msgs/srv/compute_similarity.hpp"
 
 #include <opencv2/opencv.hpp>
 #include <string>
@@ -47,8 +47,8 @@ private:
     rclcpp::Subscription<qrb_ros_tensor_list_msgs::msg::TensorList>::SharedPtr tensor_sub_;
     
     // Service servers
-    rclcpp::Service<qrb_ros_people_reid::srv::ExtractFeature>::SharedPtr extract_feature_srv_;
-    rclcpp::Service<qrb_ros_people_reid::srv::ComputeSimilarity>::SharedPtr compute_similarity_srv_;
+    rclcpp::Service<qrb_ros_people_reid_msgs::srv::ExtractFeature>::SharedPtr extract_feature_srv_;
+    rclcpp::Service<qrb_ros_people_reid_msgs::srv::ComputeSimilarity>::SharedPtr compute_similarity_srv_;
     
     // Core functions
     std::vector<float> extract_feature(const cv::Mat& image);
@@ -61,11 +61,11 @@ private:
     // Callbacks
     void tensor_callback(const qrb_ros_tensor_list_msgs::msg::TensorList::SharedPtr msg);
     void extract_feature_callback(
-        const std::shared_ptr<qrb_ros_people_reid::srv::ExtractFeature::Request> request,
-        std::shared_ptr<qrb_ros_people_reid::srv::ExtractFeature::Response> response);
+        const std::shared_ptr<qrb_ros_people_reid_msgs::srv::ExtractFeature::Request> request,
+        std::shared_ptr<qrb_ros_people_reid_msgs::srv::ExtractFeature::Response> response);
     void compute_similarity_callback(
-        const std::shared_ptr<qrb_ros_people_reid::srv::ComputeSimilarity::Request> request,
-        std::shared_ptr<qrb_ros_people_reid::srv::ComputeSimilarity::Response> response);
+        const std::shared_ptr<qrb_ros_people_reid_msgs::srv::ComputeSimilarity::Request> request,
+        std::shared_ptr<qrb_ros_people_reid_msgs::srv::ComputeSimilarity::Response> response);
 };
 
 }  // namespace people_reid

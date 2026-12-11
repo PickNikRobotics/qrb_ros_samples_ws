@@ -58,7 +58,7 @@
           <!-- ====================================================== -->
 
           <Action
-            ID="QrbYoloBehavior"
+            ID="GetDetections2DFromQrbYolo"
             image="{image}"
             image_topic="/cam0_stream1"
             result_topic="/yolo_detect_result"
@@ -71,7 +71,7 @@
           <!-- ====================================================== -->
 
           <Action
-            ID="QrbPeopleReid"
+            ID="GetTargetPersonFromQrbReid"
             image="{image}"
             detections="{yolo_detect_result}"
             reference_feature="{target_feature}"
@@ -90,7 +90,7 @@
           <!-- ====================================================== -->
 
           <Action
-            ID="QrbTargetTracking"
+            ID="ComputeFollowVelocity"
             depth_image="{depth_image}"
             camera_info="{camera_info}"
             target_detection="{target_detection}"

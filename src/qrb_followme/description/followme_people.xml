@@ -21,8 +21,8 @@
   <worldbody>
 
     <body
-      name="followme_target"
-      pos="2.0 5.0 0">
+      name="followme_target" gravcomp="1"
+      pos="7.5 6.0 0">
 
       <!-- Required by set_free_body_poses -->
       <freejoint/>

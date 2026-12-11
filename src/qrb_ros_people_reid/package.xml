@@ -15,6 +15,7 @@
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
   <depend>qrb_ros_tensor_list_msgs</depend>
+  <depend>qrb_ros_people_reid_msgs</depend>
   <depend>cv_bridge</depend>
 
   <exec_depend>rosidl_default_runtime</exec_depend>

@@ -12,7 +12,7 @@
     <hardware>
       <plugin>picknik_mujoco_ros/MujocoSystem</plugin>
       <param name="mujoco_model">$(arg mujoco_model)</param>
-      <param name="mujoco_model_package">qrb_remote_assistant_sim</param>
+      <param name="mujoco_model_package">qrb_followme</param>
       <param name="mujoco_viewer">$(arg mujoco_viewer)</param>
       <param name="mujoco_keyframe">default</param>
       <!-- Cartographer owns map -> odom -> base_footprint and robot_state_publisher the links below it.

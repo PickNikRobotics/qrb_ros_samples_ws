@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<library path="qrb_followme_behaviors">
+  <class name="qrb_followme_behaviors::QrbFollowmeBehaviorsLoader"
+         type="qrb_followme_behaviors::QrbFollowmeBehaviorsLoader"
+         base_class_type="moveit_pro::behaviors::SharedResourcesNodeLoaderBase">
+    <description>Registers the ComputeFollowVelocity Behavior.</description>
+  </class>
+</library>

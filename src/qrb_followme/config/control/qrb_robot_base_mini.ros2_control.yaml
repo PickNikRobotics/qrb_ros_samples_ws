@@ -32,7 +32,7 @@ platform_velocity_controller:
     publish_rate: 50.0
     odom_frame_id: odom
     base_frame_id: base_footprint
-    enable_odom_tf: false
+    enable_odom_tf: true
     open_loop: false
 
     # Gazebo's plugin kept driving on the last cmd_vel indefinitely; this stops 0.5 s after commands stop.

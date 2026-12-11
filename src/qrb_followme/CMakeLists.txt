@@ -1,177 +1,203 @@
 cmake_minimum_required(VERSION 3.16)
-project(qrb_followme)
 
-#
-# Compiler settings
-#
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
-endif()
+project(qrb_followme)
 
 #
 # Dependencies
 #
+
 find_package(ament_cmake REQUIRED)
-find_package(cv_bridge REQUIRED)
-find_package(geometry_msgs REQUIRED)
-find_package(moveit_pro_behavior_interface REQUIRED)
-find_package(moveit_studio_internal_msgs REQUIRED)
-find_package(OpenCV REQUIRED)
-find_package(pluginlib REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(sensor_msgs REQUIRED)
-find_package(std_msgs REQUIRED)
-find_package(vision_msgs REQUIRED)
 
 #
-# Behavior plugin library
+# Install MoveIt Pro application resources
 #
-# This target generates:
-#   libqrb_target_tracking.so
-#
-# It must match:
-#   <library path="qrb_target_tracking">
-#
-set(BEHAVIOR_PLUGIN_TARGET qrb_target_tracking)
 
-add_library(${BEHAVIOR_PLUGIN_TARGET} SHARED
-  src/qrb_target_tracking.cpp
-  src/register_behaviors.cpp
-)
-
-target_compile_features(${BEHAVIOR_PLUGIN_TARGET}
-  PUBLIC
-    cxx_std_17
-)
-
-target_include_directories(${BEHAVIOR_PLUGIN_TARGET}
-  PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
-    ${OpenCV_INCLUDE_DIRS}
-)
-
-ament_target_dependencies(${BEHAVIOR_PLUGIN_TARGET}
-  cv_bridge
-  geometry_msgs
-  moveit_pro_behavior_interface
-  pluginlib
-  rclcpp
-  sensor_msgs
-  std_msgs
-  vision_msgs
-)
-
-target_link_libraries(${BEHAVIOR_PLUGIN_TARGET}
-  ${OpenCV_LIBRARIES}
-)
-
-#
-# Export the Behavior plugin description to the ament resource index.
-#
-pluginlib_export_plugin_description_file(
-  moveit_pro_behavior_interface
-  qrb_target_tracking_plugin_description.xml
-)
-
-#
-# Follow-Me people controller executable
-#
-add_executable(followme_people_controller
-  src/followme_people_controller.cpp
-)
-
-target_compile_features(followme_people_controller
-  PUBLIC
-    cxx_std_17
-)
-
-ament_target_dependencies(followme_people_controller
-  geometry_msgs
-  moveit_studio_internal_msgs
-  rclcpp
-  std_msgs
-)
-
-#
-# Install the Behavior plugin library.
-#
-install(
-  TARGETS ${BEHAVIOR_PLUGIN_TARGET}
-  EXPORT export_${BEHAVIOR_PLUGIN_TARGET}
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION bin
-)
-
-#
-# Install the controller executable.
-#
-install(
-  TARGETS followme_people_controller
-  RUNTIME DESTINATION lib/${PROJECT_NAME}
-)
-
-#
-# Install public headers.
-#
-install(
-  DIRECTORY include/
-  DESTINATION include
-)
-
-#
-# Install MoveIt Pro project resources.
-#
 install(
   DIRECTORY
     config
     description
     launch
     objectives
-    waypoints
   DESTINATION share/${PROJECT_NAME}
 )
 
 #
-# Install package-level files.
+# Install README if present
 #
-install(
-  FILES
-    qrb_target_tracking_plugin_description.xml
-    README.md
-  DESTINATION share/${PROJECT_NAME}
-)
 
-#
-# Tests
-#
-if(BUILD_TESTING)
-  find_package(ament_cmake_gtest REQUIRED)
-  add_subdirectory(test)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
+  install(
+    FILES README.md
+    DESTINATION share/${PROJECT_NAME}
+  )
 endif()
 
 #
-# Export targets and dependencies for downstream packages.
+# Reuse simulation resources from qrb_remote_assistant_sim.
 #
-ament_export_targets(
-  export_${BEHAVIOR_PLUGIN_TARGET}
-  HAS_LIBRARY_TARGET
-)
+# Use relative symbolic links so that the installed workspace
+# remains relocatable.
+#
+# Supports:
+#   - colcon isolated install
+#   - colcon merge install
+#   - repeated installation
+#
 
-ament_export_dependencies(
-  behaviortree_cpp
-  cv_bridge
-  geometry_msgs
-  moveit_pro_behavior_interface
-  pluginlib
-  rclcpp
-  sensor_msgs
-  std_msgs
-  vision_msgs
-)
+install(CODE [[
 
-ament_export_include_directories(include)
-ament_export_libraries(${BEHAVIOR_PLUGIN_TARGET})
+  # Current package installation prefix.
+  set(followme_prefix "${CMAKE_INSTALL_PREFIX}")
+
+  get_filename_component(
+    prefix_name
+    "${followme_prefix}"
+    NAME
+  )
+
+  # Determine the remote assistant package prefix.
+  if(prefix_name STREQUAL "qrb_followme")
+
+    # Isolated install:
+    #
+    # install/qrb_followme/
+    # install/qrb_remote_assistant_sim/
+
+    get_filename_component(
+      install_root
+      "${followme_prefix}"
+      DIRECTORY
+    )
+
+    set(remote_prefix
+      "${install_root}/qrb_remote_assistant_sim"
+    )
+
+  else()
+
+    # Merge install:
+    #
+    # install/share/qrb_followme/
+    # install/share/qrb_remote_assistant_sim/
+
+    set(remote_prefix "${followme_prefix}")
+
+  endif()
+
+  set(followme_desc
+    "$ENV{DESTDIR}${followme_prefix}/share/qrb_followme/description"
+  )
+
+  set(remote_desc
+    "$ENV{DESTDIR}${remote_prefix}/share/qrb_remote_assistant_sim/description"
+  )
+
+  # Ensure required source package is installed.
+  if(NOT EXISTS "${remote_desc}/office_walls.xml")
+    message(FATAL_ERROR
+      "qrb_remote_assistant_sim resources not found: ${remote_desc}"
+    )
+  endif()
+
+  # Create relative symbolic link.
+  function(create_resource_link source destination)
+
+    if(NOT EXISTS "${source}")
+      message(FATAL_ERROR
+        "Shared resource does not exist: ${source}"
+      )
+    endif()
+
+    get_filename_component(
+      destination_dir
+      "${destination}"
+      DIRECTORY
+    )
+
+    file(MAKE_DIRECTORY "${destination_dir}")
+
+    file(RELATIVE_PATH
+      relative_source
+      "${destination_dir}"
+      "${source}"
+    )
+
+    # Remove an existing symbolic link.
+    if(IS_SYMLINK "${destination}")
+      file(REMOVE "${destination}")
+    elseif(EXISTS "${destination}")
+      message(FATAL_ERROR
+        "Cannot replace existing non-symlink resource: ${destination}"
+      )
+    endif()
+
+    file(CREATE_LINK
+      "${relative_source}"
+      "${destination}"
+      SYMBOLIC
+      RESULT result
+    )
+
+    if(NOT result STREQUAL "0")
+      message(FATAL_ERROR
+        "Failed to create resource link: ${destination}: ${result}"
+      )
+    endif()
+
+    message(STATUS
+      "Linked ${destination} -> ${relative_source}"
+    )
+
+  endfunction()
+
+  #
+  # Shared office XML files
+  #
+
+  foreach(name IN ITEMS
+      office_walls.xml
+      office_furniture.xml
+  )
+
+    create_resource_link(
+      "${remote_desc}/${name}"
+      "${followme_desc}/${name}"
+    )
+
+  endforeach()
+
+  #
+  # Shared simulation assets
+  #
+  # MaleVisitorOnPhone remains local to qrb_followme.
+  #
+
+  foreach(name IN ITEMS
+      Coke
+      ACE_Coffee_Mug_Kristen_16_oz_cup
+      MaleVisitorSit
+      Sofa
+      OfficeChairGrey
+      WhiteCabinet
+      FemaleVisitorSit
+      FemaleVisitor
+      FoodCourtTable1
+      wheelTec_AMR_mini.STL
+      MonitorAndKeyboard
+      VisitorKidSit
+  )
+
+    create_resource_link(
+      "${remote_desc}/assets/${name}"
+      "${followme_desc}/assets/${name}"
+    )
+
+  endforeach()
+
+]])
+
+#
+# Ament package
+#
 
 ament_package()

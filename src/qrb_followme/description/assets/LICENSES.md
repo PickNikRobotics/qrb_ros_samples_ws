@@ -9,6 +9,7 @@ Fuel models included by qrb_ros_simulation's `office.sdf`, copied unchanged (mes
 | FemaleVisitorSit | Wan Yi Seow | CC-BY-4.0 |
 | FoodCourtTable1 | Wan Yi Seow | CC0-1.0 |
 | MaleVisitorSit | Wan Yi Seow | CC-BY-4.0 |
+| MaleVisitorOnPhone | Wan Yi Seow | CC-BY-4.0 |
 | MonitorAndKeyboard | Kenney.nl | CC-BY-4.0 |
 | OfficeChairGrey | Wan Yi Seow | CC-BY-4.0 |
 | Sofa | Wan Yi Seow | CC-BY-4.0 |

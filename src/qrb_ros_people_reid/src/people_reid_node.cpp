@@ -32,12 +32,12 @@ PeopleReIDNode::PeopleReIDNode(const rclcpp::NodeOptions & options)
         sub_options);
 
     // Create service servers
-    extract_feature_srv_ = this->create_service<qrb_ros_people_reid::srv::ExtractFeature>(
+    extract_feature_srv_ = this->create_service<qrb_ros_people_reid_msgs::srv::ExtractFeature>(
         "extract_feature",
         std::bind(&PeopleReIDNode::extract_feature_callback, this, 
                   std::placeholders::_1, std::placeholders::_2));
 
-    compute_similarity_srv_ = this->create_service<qrb_ros_people_reid::srv::ComputeSimilarity>(
+    compute_similarity_srv_ = this->create_service<qrb_ros_people_reid_msgs::srv::ComputeSimilarity>(
         "compute_similarity",
         std::bind(&PeopleReIDNode::compute_similarity_callback, this,
                   std::placeholders::_1, std::placeholders::_2));
@@ -242,8 +242,8 @@ void PeopleReIDNode::tensor_callback(
 // Service Callback: Extract Feature
 // ==========================================
 void PeopleReIDNode::extract_feature_callback(
-    const std::shared_ptr<qrb_ros_people_reid::srv::ExtractFeature::Request> request,
-    std::shared_ptr<qrb_ros_people_reid::srv::ExtractFeature::Response> response)
+    const std::shared_ptr<qrb_ros_people_reid_msgs::srv::ExtractFeature::Request> request,
+    std::shared_ptr<qrb_ros_people_reid_msgs::srv::ExtractFeature::Response> response)
 {
     RCLCPP_INFO(this->get_logger(), "Extract feature service called");
 
@@ -276,8 +276,8 @@ void PeopleReIDNode::extract_feature_callback(
 // Service Callback: Compute Similarity
 // ==========================================
 void PeopleReIDNode::compute_similarity_callback(
-    const std::shared_ptr<qrb_ros_people_reid::srv::ComputeSimilarity::Request> request,
-    std::shared_ptr<qrb_ros_people_reid::srv::ComputeSimilarity::Response> response)
+    const std::shared_ptr<qrb_ros_people_reid_msgs::srv::ComputeSimilarity::Request> request,
+    std::shared_ptr<qrb_ros_people_reid_msgs::srv::ComputeSimilarity::Response> response)
 {
     RCLCPP_INFO(this->get_logger(), "Compute similarity service called");
 

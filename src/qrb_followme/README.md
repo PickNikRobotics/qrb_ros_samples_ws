@@ -33,7 +33,7 @@ Outputs:
   angular_kp="1.2"
   angular_ki="0.0"
   angular_kd="0.08"
-  max_linear_speed="0.45"
+  max_linear_speed="3"
   max_angular_speed="0.8"
   cmd_vel="{cmd_vel}"
   target_depth="{target_depth}"

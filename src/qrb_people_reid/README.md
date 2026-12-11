@@ -26,7 +26,7 @@ source install/setup.bash
   image="{image}"
   detections="{detections}"
   reference_feature="{target_feature}"
-  match_threshold="0.35"
+  match_threshold="1"
   template_update_threshold="0.20"
   timeout_sec="3.0"
   similarity_score="{similarity_score}"
