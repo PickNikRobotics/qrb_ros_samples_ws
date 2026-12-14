@@ -12,11 +12,10 @@ An empty `reference_feature` initializes the target from the first valid detecti
 
 ## Build
 
+From the workspace root, build the configured workspace with the MoveIt Pro CLI:
+
 ```bash
-cd ~/moveit_pro/qrb_ros_samples_ws
-rm -rf build/qrb_people_reid install/qrb_people_reid
-colcon build --packages-select qrb_people_reid --symlink-install --event-handlers console_direct+
-source install/setup.bash
+moveit_pro build user_workspace
 ```
 
 ## Example XML
