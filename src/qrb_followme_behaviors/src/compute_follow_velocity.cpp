@@ -7,12 +7,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <fstream>
-#include <iomanip>
-#include <iostream>
 #include <limits>
 #include <memory>
-#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -27,9 +23,6 @@ namespace
 {
 
 constexpr char kDefaultCmdVelTopic[] = "/cmd_vel";
-constexpr char kLogFile[] = "/tmp/follow_me_target_tracking.log";
-
-std::mutex g_log_mutex;
 
 enum class LogLevel
 {
@@ -39,136 +32,32 @@ enum class LogLevel
   ERROR
 };
 
-const char * logLevelToString(LogLevel level)
-{
-  switch (level) {
-    case LogLevel::DEBUG:
-      return "DEBUG";
-
-    case LogLevel::INFO:
-      return "INFO";
-
-    case LogLevel::WARN:
-      return "WARN";
-
-    case LogLevel::ERROR:
-      return "ERROR";
-
-    default:
-      return "UNKNOWN";
-  }
-}
-
-/*
- * This is the only function in this source file that directly opens
- * and writes /tmp/follow_me_target_tracking.log.
- *
- * Other functions must call logMessage() instead of creating their
- * own std::ofstream.
- */
-bool writeTrackingLog(
-  const rclcpp::Time & stamp,
-  LogLevel level,
-  const std::string & message)
-{
-  std::lock_guard<std::mutex> lock(g_log_mutex);
-
-  std::ofstream log_file(
-    kLogFile,
-    std::ios::out | std::ios::app);
-
-  if (!log_file.is_open()) {
-    std::cerr
-      << "[ERROR] Failed to open target tracking log file: "
-      << kLogFile
-      << std::endl;
-
-    return false;
-  }
-
-  log_file
-    << "["
-    << std::fixed
-    << std::setprecision(6)
-    << stamp.seconds()
-    << "] ["
-    << logLevelToString(level)
-    << "] "
-    << message
-    << '\n';
-
-  log_file.flush();
-
-  if (!log_file.good()) {
-    std::cerr
-      << "[ERROR] Failed to write target tracking log file: "
-      << kLogFile
-      << std::endl;
-
-    return false;
-  }
-
-  return true;
-}
-
-/*
- * Unified ROS console log and file log interface.
- */
 void logMessage(
   const rclcpp::Node::SharedPtr & node,
   LogLevel level,
   const std::string & message)
 {
-  rclcpp::Time stamp(
-    0,
-    0,
-    RCL_ROS_TIME);
+  const auto logger = node ?
+    node->get_logger() :
+    rclcpp::get_logger("qrb_followme_behaviors");
 
-  if (node) {
-    stamp = node->now();
+  switch (level) {
+    case LogLevel::DEBUG:
+      RCLCPP_DEBUG(logger, "%s", message.c_str());
+      break;
 
-    switch (level) {
-      case LogLevel::DEBUG:
-        RCLCPP_DEBUG(
-          node->get_logger(),
-          "%s",
-          message.c_str());
-        break;
+    case LogLevel::INFO:
+      RCLCPP_INFO(logger, "%s", message.c_str());
+      break;
 
-      case LogLevel::INFO:
-        RCLCPP_INFO(
-          node->get_logger(),
-          "%s",
-          message.c_str());
-        break;
+    case LogLevel::WARN:
+      RCLCPP_WARN(logger, "%s", message.c_str());
+      break;
 
-      case LogLevel::WARN:
-        RCLCPP_WARN(
-          node->get_logger(),
-          "%s",
-          message.c_str());
-        break;
-
-      case LogLevel::ERROR:
-        RCLCPP_ERROR(
-          node->get_logger(),
-          "%s",
-          message.c_str());
-        break;
-    }
-  } else {
-    std::cerr
-      << "["
-      << logLevelToString(level)
-      << "] "
-      << message
-      << std::endl;
+    case LogLevel::ERROR:
+      RCLCPP_ERROR(logger, "%s", message.c_str());
+      break;
   }
-
-  writeTrackingLog(
-    stamp,
-    level,
-    message);
 }
 
 vision_msgs::msg::Detection2D alignDetectionToImage(
@@ -389,11 +278,8 @@ ComputeFollowVelocity::ComputeFollowVelocity(
       RCL_ROS_TIME))
 {
   if (!shared_resources_) {
-    writeTrackingLog(
-      rclcpp::Time(
-        0,
-        0,
-        RCL_ROS_TIME),
+    logMessage(
+      node_,
       LogLevel::ERROR,
       "ComputeFollowVelocity initialization failed: "
       "shared_resources is null");
@@ -403,11 +289,8 @@ ComputeFollowVelocity::ComputeFollowVelocity(
   }
 
   if (!node_) {
-    writeTrackingLog(
-      rclcpp::Time(
-        0,
-        0,
-        RCL_ROS_TIME),
+    logMessage(
+      node_,
       LogLevel::ERROR,
       "ComputeFollowVelocity initialization failed: "
       "ROS node is null");
@@ -421,7 +304,6 @@ ComputeFollowVelocity::ComputeFollowVelocity(
   message_stream
     << "ComputeFollowVelocity initialized"
     << " | BT_node_name=" << name
-    << " | log_file=" << kLogFile
     << " | cmd_type=geometry_msgs/msg/TwistStamped";
 
   logMessage(
@@ -552,11 +434,8 @@ BT::PortsList ComputeFollowVelocity::providedPorts()
 BT::NodeStatus ComputeFollowVelocity::tick()
 {
   if (!node_) {
-    writeTrackingLog(
-      rclcpp::Time(
-        0,
-        0,
-        RCL_ROS_TIME),
+    logMessage(
+      node_,
       LogLevel::ERROR,
       "ComputeFollowVelocity::tick called with null ROS node");
 
@@ -1903,11 +1782,8 @@ void ComputeFollowVelocity::publishStop(
   const std::string & reason)
 {
   if (!node_) {
-    writeTrackingLog(
-      rclcpp::Time(
-        0,
-        0,
-        RCL_ROS_TIME),
+    logMessage(
+      node_,
       LogLevel::ERROR,
       std::string(
         "Unable to publish STOP because ROS node is null") +
