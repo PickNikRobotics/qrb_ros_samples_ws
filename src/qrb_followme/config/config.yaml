@@ -1,6 +1,5 @@
-# MoveIt Pro robot configuration package for Qualcomm's remote assistant sample, ported from qrb_ros_samples'
-# qrb_target_tracking: scripted mapping, map save and relocalization through /qrb_slam_command, Nav2 to a
-# named location, and a person check, in the office world. Base and Nav2 wiring follow qrb_amr_nav_sim.
+# MoveIt Pro robot configuration package for the QRB Follow-Me reference application.
+# It combines QRB YOLO detection, People Re-ID, RGB-D tracking, and MoveIt Pro Behaviors.
 runtime_launch_file:
   package: "qrb_followme"
   path: "launch/runtime.launch.xml"

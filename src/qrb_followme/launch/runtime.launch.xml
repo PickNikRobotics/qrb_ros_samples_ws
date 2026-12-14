@@ -7,9 +7,9 @@
     file="$(find-pkg-share moveit_studio_agent)/launch/runtime_services.launch.xml"
   />
 
-  <!-- Follow-Me simulated person controller -->
-  <!--<node
-    pkg="qrb_remote_assistant_sim"
+  <!-- Move the simulated target person in the MuJoCo scene. -->
+  <node
+    pkg="qrb_followme_behaviors"
     exec="followme_people_controller"
     name="followme_people_controller"
     output="screen">
@@ -17,6 +17,6 @@
       name="movement_speed"
       value="0.35"
     />
-  </node>  -->
+  </node>
 
 </launch>
