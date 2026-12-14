@@ -2,7 +2,7 @@
 
 Runs the full MoveIt Pro Runtime for rml63_sim via the moveit_pro_test_utils fixture. The final pose is not checked
 for "upright on the box": Qualcomm's original re_raise target sweeps the open gripper through the released can and
-knocks it over about one run in four (a known issue kept on purpose), so only "left the table" is a migration signal.
+knocks it over about one run in four (a known issue, not fixed yet), so only "left the table" is a migration signal.
 """
 
 import math
