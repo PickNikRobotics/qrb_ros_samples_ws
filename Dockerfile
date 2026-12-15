@@ -104,7 +104,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         gdb \
         nano \
         tmux \
-        ros-jazzy-qrb-ros-tensor-list-msgs
 
 # Install Qualcomm packages only on ARM64
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
