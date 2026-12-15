@@ -164,7 +164,7 @@ Main parameters can be configured via launch arguments or in `config/tracking_pa
     angular_kp: 2.0                   # Angular velocity P gain
     angular_ki: 0.0                   # Angular velocity I gain
     angular_kd: 0.2                   # Angular velocity D gain
-    max_linear_speed: 0.5             # Maximum linear velocity
+    max_linear_speed: 3             # Maximum linear velocity
     max_angular_speed: 0.5            # Maximum angular velocity
 ```
 

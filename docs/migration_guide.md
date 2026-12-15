@@ -656,12 +656,6 @@ Qualcomm's `simulation_follow_me` and `sample_followme` demonstrate a person-fol
 
 **Compatibility and limitations:** The pipeline requires compatible QRB YOLO detection and Re-ID service processes on their documented topics/services, a depth image aligned to the detector's image geometry, and a base controller accepting `geometry_msgs/msg/TwistStamped` on `/cmd_vel`. The demonstrated detector/model setup is device-specific (QCS9075 HTP and OSNet QNN); it is not included as a portable CPU inference implementation. In the Simulator, the simulated person uses `/mujoco_system/set_free_body_poses`; this is not a hardware interface. The Follow-Me camera input is approximately 2 Hz in the documented setup, and the Objective retries failed pipeline steps indefinitely. `max_linear_speed` and the Re-ID distance threshold use the component defaults (0.45 m/s and 0.35); lower Re-ID distance indicates a closer match.
 
-### Architectural distinction
-
-The guide's primary migration examples preserve a sample's original sequence and compare its original nodes byte-for-byte where possible. Follow-Me instead demonstrates integrating QRB ROS capabilities into a MoveIt Pro-native application: QRB inference remains at ROS interfaces, while reusable Behaviors expose detection, matching, and tracking to Behavior Trees. The tracking capability is implemented as a MoveIt Pro Behavior and the application flow is composed in an Objective; it is not a byte-for-byte port of a single vendor tracking node. The original sample's interface semantics are retained at the ROS boundary while MoveIt Pro Behaviors provide a reusable composition layer. This distinction explains why the architecture is not changed solely to resemble a direct port.
-
-**Known issues:** `qrb_followme/config/default_params.yaml` is a reference parameter listing; Behavior tuning values are actually supplied through the Objective ports. The simulated-person helper is launched with the Runtime and requires the MuJoCo free-body pose service, so it works only in simulation. Verify source provenance for `qrb_ros_people_reid` with Qualcomm before claiming an exact upstream revision: the accessible source does not provide a commit/tag, and the candidate source repository is SSO-gated.
-
 ## Appendix B: Survey of `qrb_ros_samples`
 
 How every Qualcomm sample triaged (dependencies from each `package.xml`, stacks from source and launch files):

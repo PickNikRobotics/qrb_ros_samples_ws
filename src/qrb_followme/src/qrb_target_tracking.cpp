@@ -409,7 +409,7 @@ BT::PortsList QrbTargetTracking::providedPorts()
 
     BT::InputPort<double>(
       "max_linear_speed",
-      "0.45",
+      "3",
       "Maximum linear speed"),
 
     BT::InputPort<double>(

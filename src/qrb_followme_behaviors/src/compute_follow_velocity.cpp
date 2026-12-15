@@ -1,5 +1,7 @@
 #include <qrb_followme_behaviors/compute_follow_velocity.hpp>
 
+#include "arm_runtime_guard.hpp"
+
 #include <cv_bridge/cv_bridge.hpp>
 #include <opencv2/core.hpp>
 
@@ -409,7 +411,7 @@ BT::PortsList ComputeFollowVelocity::providedPorts()
 
     BT::InputPort<double>(
       "max_linear_speed",
-      "0.45",
+      "3",
       "Maximum linear speed"),
 
     BT::InputPort<double>(
@@ -433,6 +435,10 @@ BT::PortsList ComputeFollowVelocity::providedPorts()
 
 BT::NodeStatus ComputeFollowVelocity::tick()
 {
+  qrb_followme_behaviors::detail::requireArmRuntime(
+    node_ ? node_->get_logger() :
+    rclcpp::get_logger("qrb_followme_behaviors"));
+
   if (!node_) {
     logMessage(
       node_,
