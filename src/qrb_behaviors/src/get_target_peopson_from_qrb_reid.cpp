@@ -1,5 +1,7 @@
 #include <qrb_behaviors/get_target_peopson_from_qrb_reid.hpp>
 
+#include "arm_runtime_guard.hpp"
+
 #include <cv_bridge/cv_bridge.hpp>
 
 #include <opencv2/core.hpp>
@@ -144,6 +146,9 @@ BT::PortsList GetTargetPersonFromQrbReid::providedPorts()
 
 BT::NodeStatus GetTargetPersonFromQrbReid::onStart()
 {
+  qrb_behaviors::detail::requireArmRuntime(
+    node_ ? node_->get_logger() : rclcpp::get_logger("qrb_behaviors"));
+
   resetRunState();
 
   const auto image_input =

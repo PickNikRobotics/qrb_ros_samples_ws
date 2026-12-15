@@ -1,5 +1,7 @@
 #include <qrb_behaviors/get_detections_2d_from_qrb_yolo.hpp>
 
+#include "arm_runtime_guard.hpp"
+
 #include <functional>
 #include <mutex>
 #include <string>
@@ -113,6 +115,9 @@ BT::KeyValueVector GetDetections2DFromQrbYolo::metadata()
 
 BT::NodeStatus GetDetections2DFromQrbYolo::onStart()
 {
+  qrb_behaviors::detail::requireArmRuntime(
+    node_ ? node_->get_logger() : rclcpp::get_logger("qrb_behaviors"));
+
   if (!node_)
   {
     const std::string error_message =
