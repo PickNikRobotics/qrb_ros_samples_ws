@@ -57,7 +57,7 @@ private:
   float best_score_{std::numeric_limits<float>::infinity()};
   std::size_t best_index_{0};
   std::vector<float> best_feature_;
-  double match_threshold_{0.35};
+  double match_threshold_{1};
   double template_update_threshold_{0.20};
   double timeout_sec_{3.0};
   std::chrono::steady_clock::time_point request_start_;
