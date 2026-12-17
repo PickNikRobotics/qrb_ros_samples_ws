@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<library path="qrb_behaviors">
+  <class
+    name="qrb_behaviors::QrbBehaviorsLoader"
+    type="qrb_behaviors::QrbBehaviorsLoader"
+    base_class_type="moveit_pro::behaviors::SharedResourcesNodeLoaderBase">
+    <description>QRB Behaviors Loader</description>
+  </class>
+</library>

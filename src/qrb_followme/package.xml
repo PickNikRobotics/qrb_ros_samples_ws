@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>qrb_followme</name>
+  <version>1.0.0</version>
+  <description>QRB Follow-Me application for MoveIt Pro.</description>
+  <maintainer email="fulaliu@qti.qualcomm.com">Fulan Liu</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>cv_bridge</depend>
+  <depend>geometry_msgs</depend>
+  <depend>moveit_pro_behavior_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>vision_msgs</depend>
+  <exec_depend>qrb_behaviors</exec_depend>
+  <exec_depend>qrb_followme_behaviors</exec_depend>
+  <exec_depend>qrb_remote_assistant_sim</exec_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

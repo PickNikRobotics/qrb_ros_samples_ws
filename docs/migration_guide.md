@@ -26,7 +26,7 @@ By the end of this guide, you will have:
 Work through the stages in order. Each one ends with a **Checkpoint** that tells you what you should see before you move on. Stage 1 tells you which parts of stages 4 and 5 your application needs, so you can skip the rest. If something goes wrong, [Troubleshooting](#troubleshooting) indexes every error message this guide covers.
 
 > [!NOTE]
-> **About the worked examples:** We wrote this guide while porting four of Qualcomm's [`qrb_ros_samples`](https://github.com/qualcomm-qrb-ros/qrb_ros_samples): a pick-and-place arm on MoveIt 2, a differential-drive base, a base that maps with Cartographer and drives with Nav2, and a scripted remote-assistant pipeline. Every step, rename, and gotcha below came up on those ports, and their code is in this repository. Notes marked **Worked example** show how a step played out in one of them and which file to look at. Paths are relative to this repository unless they name another one (`qrb_ros_samples`, `qrb_ros_simulation`, `moveit_pro_example_ws`). [Appendix A](#appendix-a-the-worked-examples) describes each port.
+> **About the worked examples:** We wrote this guide while porting four of Qualcomm's [`qrb_ros_samples`](https://github.com/qualcomm-qrb-ros/qrb_ros_samples): a pick-and-place arm on MoveIt 2, a differential-drive base, a base that maps with Cartographer and drives with Nav2, and a scripted remote-assistant pipeline. This repository also includes a Follow-Me reference application that demonstrates integrating QRB capabilities through reusable MoveIt Pro Behaviors. Every step, rename, and gotcha below came up in these examples, and their code is in this repository. Notes marked **Worked example** show how a step played out and which file to look at. Paths are relative to this repository unless they name another one (`qrb_ros_samples`, `qrb_ros_simulation`, `moveit_pro_example_ws`). [Appendix A](#appendix-a-the-worked-examples) describes each application.
 
 > [!IMPORTANT]
 > **Required Version:** The worked examples in this repository require MoveIt Pro 10.2 or newer. The steps in this guide apply to other releases too; where a step needs a minimum release, it says so.
@@ -538,7 +538,7 @@ Congratulations, your application now runs on MoveIt Pro! To see these stages ap
 
 ## Appendix A: The Worked Examples
 
-This repository holds one robot configuration package per ported sample; switch between them with `moveit_pro configure -c <package>`, then `moveit_pro build user_workspace` and `moveit_pro run`. `qrb_amr_nav_sim` and `qrb_remote_assistant_sim` need Cartographer and Nav2 in the user image: run `moveit_pro build user_image` first. The `tools/` directory holds the generators and post-processing scripts cited above.
+This repository holds one robot configuration package per ported sample; switch between them with `moveit_pro configure -c <package>`, then `moveit_pro build user_workspace` and `moveit_pro run`. `qrb_amr_nav_sim` and `qrb_remote_assistant_sim` need Cartographer and Nav2 in the user image: run `moveit_pro build user_image` first. `qrb_followme` is a MoveIt Pro-native reference application that integrates QRB ROS capabilities through reusable Behaviors, rather than a direct port of the original tracking node. The `tools/` directory holds the generators and post-processing scripts cited above.
 
 Each port is an end-to-end MoveIt Pro application that keeps the original's design and implementation. Each entry lists the values changed and the defects found, and whether each was fixed.
 
@@ -634,6 +634,52 @@ The base maps Qualcomm's office world on a scripted route, saves and reloads the
 
 ---
 
+### Follow Me (`qrb_followme`)
+
+Qualcomm's `simulation_follow_me` and `sample_followme` demonstrate a person-following application on a mobile base. This repository's `qrb_followme` is a MoveIt Pro-native reference application built from those QRB ROS capabilities; it is not a byte-for-byte migration of the original ROS tracking node.
+
+**Run it:** configure `-c qrb_followme`, start the QRB YOLO detector and OSNet Re-ID service on the device as described in `src/qrb_followme/qrb_followme_simulation_design.md`, then run `Follow Me` in the Desktop App. The detector and Re-ID services remain external ROS processes; the MoveIt Pro Objective composes them with camera acquisition and base control.
+
+| Path | Role |
+|---|---|
+| `src/qrb_followme/` | MoveIt Pro robot configuration package, office scene, Follow-Me Objective, and simulated target model |
+| `src/qrb_behaviors/` | Reusable Behaviors that wrap QRB YOLO detection and Re-ID service calls for the target selection pipeline |
+| `src/qrb_followme_behaviors/` | Reusable RGB-D/PID velocity Behavior and the MuJoCo free-body simulated-person controller |
+| `src/qrb_ros_people_reid/` | Qualcomm Re-ID ROS component that generates and serves its own `qrb_ros_people_reid/srv` feature extraction and similarity services |
+| `src/qrb_ros_people_reid_msgs/` | Separate copy of the Re-ID service schemas; currently unused because the Behavior client uses the service types generated by `qrb_ros_people_reid` to preserve server compatibility |
+| `src/qrb_ros_tensor_list_msgs/` | Qualcomm tensor message interfaces used by the QNN Re-ID component |
+| `src/qrb_yolo_behavior/`, `src/qrb_people_reid/` | Earlier standalone Behavior packages retained in the workspace; the Follow-Me configuration loads their consolidated replacements in `qrb_behaviors/` |
+| `src/qrb_followme/objectives/follow_me.xml` | Camera acquisition → QRB detection → Re-ID target selection → velocity control Behavior Tree |
+| `src/qrb_followme/qrb_followme_simulation_design.md` | Runtime setup, pipeline design, and interface details |
+
+**Migration changes:** QRB YOLO detection and Re-ID inference continue to run behind their ROS 2 topics and services, while Behavior Tree plugins adapt those existing interfaces into reusable MoveIt Pro nodes. The RGB-D tracking/PID controller is first-party code written for this reference application and exposed as a Behavior; it is not copied from the original ROS tracking node. The simulated person is represented by a MuJoCo free body and moved through the Simulator service instead of a Gazebo actor. The Follow-Me Re-ID Behavior uses the service types generated by `qrb_ros_people_reid` to keep compatibility with its server. The separate `qrb_ros_people_reid_msgs` package duplicates the service schemas under another ROS type namespace and is currently unused.
+
+1. **Maximum linear speed (`max_linear_speed`)**
+   - Changed to `3.0 m/s` in `follow_me.xml`.
+   - Reason: Adjusted the velocity limit for the Follow-Me simulation to support the configured robot motion behavior.
+2. **People Re-ID matching threshold (`match_threshold`)**
+   - Changed to `1.0` in `follow_me.xml`.
+   - Reason: Tuned the matching threshold for the People Re-ID pipeline used in the Follow-Me application.
+3. **Gravity compensation (`gravcomp`)**
+   - Enabled gravity compensation for the simulated person body.
+   - Reason: Prevents the simulated person from falling under gravity during waypoint-based movement.
+4. **Person initial pose**
+   - Adjusted the simulated person's initial position and orientation.
+   - Reason: Aligns the initial pose with the Follow-Me simulation environment and the configured person movement trajectory.
+5. **Odometry TF frames**
+   - Updated the odometry-related TF frame configuration.
+   - Reason: Ensures consistent frame references between the robot odometry, perception pipeline, and MoveIt Pro application.
+
+**Reusable Behaviors:** `GetDetections2DFromQrbYolo` adapts the image topic/action seam, `GetTargetPersonFromQrbReid` calls the existing Re-ID services and selects a target, and `ComputeFollowVelocity` turns the selected detection and aligned depth/camera inputs into `TwistStamped`. These plugins provide modular reusable capabilities; the orchestration and retry loop live in `follow_me.xml`. They do not replace the QRB detector or Re-ID runtime, and they do not duplicate MoveIt Pro's generic camera acquisition Behaviors. The separate `followme_people_controller` is a simulation-only helper, not a perception or tracking replacement.
+
+**Compatibility and limitations:** The pipeline requires compatible QRB YOLO detection and Re-ID service processes on their documented topics/services, a depth image aligned to the detector's image geometry, and a base controller accepting `geometry_msgs/msg/TwistStamped` on `/cmd_vel`. The demonstrated detector/model setup is device-specific (QCS9075 HTP and OSNet QNN); it is not included as a portable CPU inference implementation. In the Simulator, the simulated person uses `/mujoco_system/set_free_body_poses`; this is not a hardware interface. The Follow-Me camera input is approximately 2 Hz in the documented setup, and the Objective retries failed pipeline steps indefinitely. 
+
+**Known issues:**
+
+- No additional known issues are documented in this section.
+
+
+
 ## Appendix B: Survey of `qrb_ros_samples`
 
 How every Qualcomm sample triaged (dependencies from each `package.xml`, stacks from source and launch files):
@@ -646,7 +692,7 @@ How every Qualcomm sample triaged (dependencies from each `package.xml`, stacks 
 | `robotics/simulation_2d_lidar_slam` | Cartographer (Qualcomm's fork), Gazebo, keyboard teleop | Mobile base. **Ported, with `simulation_amr_navigation`** |
 | `robotics/simulation_remote_assistant` | Qualcomm's Cartographer fork (`SlamCommand` service), Nav2 (`NavigateToPose`), QNN YOLO, Gazebo | Mobile base, perception, original nodes unchanged. **Ported** |
 | `robotics/simulation_sample_amr_simple_motion` | Keyboard teleop publishing raw `cmd_vel`, Gazebo diff-drive plugin | Mobile base, bespoke teleoperation. **Ported** |
-| `robotics/simulation_follow_me`, `sample_followme` | Person tracking to raw `cmd_vel`, Gazebo | Mobile base, perception |
+| `robotics/simulation_follow_me`, `sample_followme` | Person tracking to raw `cmd_vel`, Gazebo | Mobile base, perception. **Reference application in Appendix A** |
 | `robotics/sample_apriltag` | `apriltag_ros`, `qrb_ros_camera` | Perception |
 | `robotics/sample_3d_lidar_semantic_segmentation`, `sample_fall_detection` | `qrb_ros_nn_inference`, camera | Perception |
 | `ai_vision/*` | `qrb_ros_nn_inference` + `qrb_ros_camera` | Perception with no robot: ported only as part of an application that uses it |

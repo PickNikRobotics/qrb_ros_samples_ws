@@ -103,7 +103,25 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         less \
         gdb \
         nano \
-        tmux
+        tmux \
+
+# Install Qualcomm packages only on ARM64
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    if [ "$(dpkg --print-architecture)" = "arm64" ]; then \
+        echo "ARM64 detected: Installing Qualcomm packages..."; \
+        add-apt-repository -y ppa:ubuntu-qcom-iot/qcom-ppa && \
+        add-apt-repository -y ppa:ubuntu-qcom-iot/qirp && \
+        apt-get update && \
+        apt-get install -y --no-install-recommends \
+            ros-jazzy-sample-object-detection \
+            ros-jazzy-qrb-ros-cv-tensor-common-process \
+            ros-jazzy-qrb-ros-yolo-process \
+            wget \
+            qnn-tools; \
+    else \
+        echo "Non-ARM64 architecture: Skipping Qualcomm packages."; \
+    fi
 
 # Set up the user's .bashrc file and shell.
 CMD ["/usr/bin/bash"]
