@@ -1,6 +1,6 @@
 # qrb_ros_samples_ws
 
-Qualcomm's [`qrb_ros_samples`](https://github.com/qualcomm-qrb-ros/qrb_ros_samples) robotics samples, ported from Gazebo to MoveIt Pro and its MuJoCo-based Simulator. Each sample is a MoveIt Pro robot configuration package that keeps the original's sequence, targets, and parameters, so a diff against the original shows only what the migration needed.
+Qualcomm's [`qrb_ros_samples`](https://github.com/qualcomm-qrb-ros/qrb_ros_samples) robotics samples, ported from Gazebo to MoveIt Pro and its MuJoCo-based Simulator. Each sample is an end-to-end MoveIt Pro application, run from the Desktop App, that keeps the original's design and implementation. A sample with no robot is included only as part of an application that uses it.
 
 **[Migration guide](docs/migration_guide.md):** how these ports were done, step by step, with every error and gotcha hit along the way. It is written for porting any ROS 2 application to MoveIt Pro, with or without MoveIt 2.
 

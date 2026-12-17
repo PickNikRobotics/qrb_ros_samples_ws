@@ -2,7 +2,7 @@
 
 ## Guide Overview
 
-This guide shows you how to move an existing ROS 2 robotics application onto MoveIt Pro without rewriting what it does. We port the application in stages and prove each stage works before starting the next: first we understand the application, then we rebuild its world in the MoveIt Pro Simulator, then we give the robot a configuration package and MoveIt Pro's controllers, and only then do we port its behavior. Throughout, we keep the original's sequence, targets, and parameters, because the goal is to prove the migration, not to build a better demo.
+This guide shows you how to move an existing ROS 2 robotics application onto MoveIt Pro without rewriting what it does. We port the application in stages and prove each stage works before starting the next: first we understand the application, then we rebuild its world in the MoveIt Pro Simulator, then we give the robot a configuration package and MoveIt Pro's controllers, and only then do we port its behavior. Throughout, we keep the original's design and implementation: the goal is the same application running end to end in MoveIt Pro.
 
 Your application does not need to use MoveIt 2 to benefit. Even with no arm, it gains the Desktop App (run, edit, and monitor Objectives, a 3D view, teleoperation), the Behavior Tree runtime and its Behavior library, the MoveIt Pro Simulator, real-time controllers, and one robot configuration package that simulation and hardware share.
 
@@ -21,7 +21,7 @@ By the end of this guide, you will have:
 | [3. Rebuild the World in MuJoCo](#stage-3-rebuild-the-world-in-mujoco) | A robot and scene that load, settle, and move offline |
 | [4. Robot Configuration Package and Controllers](#stage-4-robot-configuration-package-and-controllers) | The robot running in the Desktop App, visible in its scene, moving under teleoperation |
 | [5. Port the Behavior](#stage-5-port-the-behavior) | The original's behavior running as an Objective, or as the original's own nodes |
-| [6. Hand It Over](#stage-6-hand-it-over) | A port someone else can run, with its known issues written down |
+| [6. Hand It Over](#stage-6-hand-it-over) | A port someone else can run, with its changes and known issues written down |
 
 Work through the stages in order. Each one ends with a **Checkpoint** that tells you what you should see before you move on. Stage 1 tells you which parts of stages 4 and 5 your application needs, so you can skip the rest. If something goes wrong, [Troubleshooting](#troubleshooting) indexes every error message this guide covers.
 
@@ -54,7 +54,7 @@ The offline checks in Stage 3 use Python MuJoCo, which ships in the MoveIt Pro i
 
 We follow three rules on every port:
 
-- **Keep the original's behavior.** Port its sequence, targets, speeds, and parameters as they are. When one of its values is wrong in MuJoCo, write the defect down ([Stage 6](#stage-6-hand-it-over)) rather than fixing it. Change a value only when it breaks the original's own sequence in the Simulator, and record that change too.
+- **Keep the original's design.** Port what the application does and how it does it. You may fix defects and tune values; record each change ([Stage 6](#stage-6-hand-it-over)).
 - **Keep the original's files.** Copy parameter files (SLAM, Nav2, controllers) unchanged and make each needed change in a launch file or a wrapper. That way a diff against the original stays empty, and switching back to the vendor's stack stays easy. Vendor the original's packages unchanged too ([Running the Original's Nodes Unchanged](#running-the-originals-nodes-unchanged)).
 - **Generate, don't transcribe.** Convert worlds, waypoints, and scene objects from the original's files with scripts, so nothing is retyped and everything can be regenerated.
 
@@ -79,6 +79,8 @@ grep -rhoE "\b(MoveGroupInterface|move_group|moveit_configs_utils|nav2_[a-z_]+|c
 | A bespoke teleoperation node (keyboard or joystick to `cmd_vel` or jog commands) | Nothing to port: the Desktop App's teleoperation replaces it. Keep the original node runnable against the simulation to prove the controller interface matches | Stage 4 ([Teleoperation](#teleoperation)) |
 | Perception or ML inference (camera nodes, ONNX or QNN models, AprilTag) | Behaviors in an Objective; MoveIt Pro ships detection, segmentation, AprilTag, and NPU inference Behaviors. A model that runs only on a vendor's NPU gets a stand-in behind the same topic | [Sequencing](#sequencing-code-becomes-an-objective), [Running the original's nodes unchanged](#running-the-originals-nodes-unchanged); see **Configure Qualcomm Dragonwing** for the NPU |
 | Its own nodes the port should not touch (vendor scripts, orchestration that launches subprocesses) | Run them unchanged, with shims at their interfaces | [Running the original's nodes unchanged](#running-the-originals-nodes-unchanged) |
+
+**Check for a robotics aspect.** MoveIt Pro hosts robotics applications: a robot moving in an environment. A perception or inference sample with no robot is ported only as part of an application that uses it.
 
 **Find the hidden configuration.** Gazebo samples set much of the robot up outside the robot's own files: the spawn pose on the command line, the world in a separate launch file, controllers loaded by another package. Each of those has to be found and moved into the URDF, the MJCF, or `config.yaml`. Check every launch file the README runs, including in the simulation repository.
 
@@ -460,7 +462,7 @@ Run the original's own end-to-end check. You should see it report success in the
 
 In this final stage, we make sure the port can be run, and judged, by someone else.
 
-1. **Write down the known issues.** List every defect of the original that shows up in MuJoCo, with what it does, how you measured it, and the fix you did not apply. List every value you changed and why. [Appendix A](#appendix-a-the-worked-examples) shows the form.
+1. **Write down what changed.** List every defect of the original you fixed or left, with what it does and how you measured it, and every value you changed and why. [Appendix A](#appendix-a-the-worked-examples) shows the form.
 2. **Document the run steps** in the package README, including how to switch to the vendor's own stack on its hardware.
 3. **Hand someone a running session.** Start the Objective or a teleoperation session in the Desktop App and have someone else watch it, or drive it. They will see problems a command-line check cannot: a missing scene, a robot not drawn in the 3D view, wrong geometry, unclear controls.
 
@@ -479,7 +481,7 @@ In this guide, we moved a ROS 2 application onto MoveIt Pro in six stages, each 
 - The robot and its world rebuilt in the MoveIt Pro Simulator, checked offline.
 - The robot running in the Desktop App on MoveIt Pro's controllers, visible in its scene and moving under teleoperation.
 - The original's behavior running as an Objective, as a ported node, or as the original's own nodes.
-- A port that someone else can run, with its known issues written down.
+- A port that someone else can run, with its changes and known issues written down.
 
 Congratulations, your application now runs on MoveIt Pro! To see these stages applied end to end, continue to [Appendix A: The Worked Examples](#appendix-a-the-worked-examples).
 
@@ -538,7 +540,7 @@ Congratulations, your application now runs on MoveIt Pro! To see these stages ap
 
 This repository holds one robot configuration package per ported sample; switch between them with `moveit_pro configure -c <package>`, then `moveit_pro build user_workspace` and `moveit_pro run`. `qrb_amr_nav_sim` and `qrb_remote_assistant_sim` need Cartographer and Nav2 in the user image: run `moveit_pro build user_image` first. The `tools/` directory holds the generators and post-processing scripts cited above.
 
-Each port keeps the original's sequence, targets, and parameters; its job is to prove the migration, not to fix the demo. Values that break the original's own sequence in MuJoCo are changed and listed as such.
+Each port is an end-to-end MoveIt Pro application that keeps the original's design and implementation. Each entry lists the values changed and the defects found, and whether each was fixed.
 
 ### Pick and Place (`simulation_sample_pick_and_place`)
 
@@ -557,9 +559,9 @@ An RML-63 arm on MoveIt 2 picks a can from a table and places it on a box.
 | `src/rml63_sim/objectives/qrb_pick_and_place.xml` | The nine-step Objective |
 | `src/rml63_sim/objectives/qrb_load_scene.xml` | Generated planning-scene furniture |
 
-**Known issues:**
+**Changes and known issues:**
 
-- **The can is knocked over after release in roughly one run in four.** `re_raise` does not lift the gripper straight up: the tool moves 16 cm sideways while rising 20 cm, and for the first 40% of that motion the open fingers sweep through the released can's footprint (clearance −0.016 to −0.041 m, measured by `src/rml63_sim/test/release_sweep.py`). The can lands upright on the box and is then clipped. A vertical retreat pose after the release would fix it: (−31.0, −44.68, −40.52, 0, −15.8, 0)° lifts the tool 10 cm straight up. Not applied, to keep the sequence identical. Whether it also happens in Qualcomm's Gazebo setup is untested.
+- **The can is knocked over after release in roughly one run in four.** `re_raise` does not lift the gripper straight up: the tool moves 16 cm sideways while rising 20 cm, and for the first 40% of that motion the open fingers sweep through the released can's footprint (clearance −0.016 to −0.041 m, measured by `src/rml63_sim/test/release_sweep.py`). The can lands upright on the box and is then clipped. A vertical retreat pose after the release would fix it: (−31.0, −44.68, −40.52, 0, −15.8, 0)° lifts the tool 10 cm straight up. Not applied yet. Whether it also happens in Qualcomm's Gazebo setup is untested.
 - **The ported node does not plan around the tables; the Objective does.** Every target is a hard-coded joint configuration that happens to clear them. `QRB Load Scene` puts the tables in the planning scene, so the Objective's plans avoid them, but the node plans in an empty scene (self-collision only), as Qualcomm's original did.
 
 ### Simple Motion (`simulation_sample_amr_simple_motion`)
@@ -578,9 +580,9 @@ A keyboard node drives the QRB robot base in a warehouse.
 | `src/qrb_amr_sim/scripts/twist_stamper.py`, `launch/simple_motion_drivers.launch.py` | Lets Qualcomm's unmodified `Twist` node drive the controller; started with the Simulator |
 | `src/lunar_sim_behaviors/` | Vendored `TeleoperateBase` |
 
-**Known issues:**
+**Changes and known issues:**
 
-- **Turns run about 9% fast** with Qualcomm's wheel separation multiplier (1.1525) in MuJoCo; 1.05 matches the commanded rate. Kept at Qualcomm's value.
+- **Turns run about 9% fast** with Qualcomm's wheel separation multiplier (1.1525) in MuJoCo; 1.05 matches the commanded rate. Not applied yet.
 - **The base stops when commands stop**, 0.5 s after the last one, where Gazebo kept driving on the last command. This is `diff_drive_controller`'s safety behavior and is kept; the relay that lets the original node run re-sends its last command to keep press-once-to-drive for that node only.
 
 ### Navigation (`simulation_amr_navigation`, with `simulation_2d_lidar_slam`)
@@ -598,9 +600,9 @@ The QRB robot base mini maps the Ionic world with Cartographer and drives to goa
 | `src/qrb_amr_nav_sim/objectives/navigate_to_clicked_pose.xml` | Replaces RViz's "2D Goal Pose" |
 | `src/qrb_amr_nav_sim/README.md` | Switching to Qualcomm's Cartographer fork |
 
-**Known issues:**
+**Changes and known issues:**
 
-- **Turns run about 9% fast** here too: the mini base's 1.125 separation multiplier gives 1.094 rad/s for 1.0 commanded. Kept at Qualcomm's value.
+- **Turns run about 9% fast** here too: the mini base's 1.125 separation multiplier gives 1.094 rad/s for 1.0 commanded. Not applied yet.
 - **The room is drawn with its collision shapes**, not the Fuel model's textured mesh, which MuJoCo cannot load.
 
 ### Remote Assistant (`simulation_remote_assistant`)
@@ -621,7 +623,7 @@ The base maps Qualcomm's office world on a scripted route, saves and reloads the
 | `src/simulation_remote_assistant/`, `src/qrb_ros_slam_msgs/` | Qualcomm's nodes and `SlamCommand` messages, vendored |
 | `src/moveit_pro_sam3/` | Vendored SAM3 models package |
 
-**Known issues:**
+**Changes and known issues:**
 
 - **Changed: `wheel_separation_multiplier` 1.025**, not Qualcomm's 1.125. `build_map_node` closes each turn on odometry, and with 1.125 each 90° turn is about 99° true, which drives the route into a station wall. The base's turn rate is 0.975 × the multiplier × the command, so 1.025 turns as commanded. 1.05, about 2% over, clears the wall at 0.74× real time but clips it at about 1.0×, where each corner ends about 4° too far, counting the control-tick overshoot.
 - **Changed: `control_period` 0.05 s**, not 0.2. Qualcomm's README gives this remedy "if the robot overshoots turns and hits walls"; at 0.74× real time, a 0.2 s wall-clock loop overshoots each turn by about 4°, and the route clears one wall with a 4.4° heading budget.
@@ -647,7 +649,7 @@ How every Qualcomm sample triaged (dependencies from each `package.xml`, stacks 
 | `robotics/simulation_follow_me`, `sample_followme` | Person tracking to raw `cmd_vel`, Gazebo | Mobile base, perception |
 | `robotics/sample_apriltag` | `apriltag_ros`, `qrb_ros_camera` | Perception |
 | `robotics/sample_3d_lidar_semantic_segmentation`, `sample_fall_detection` | `qrb_ros_nn_inference`, camera | Perception |
-| `ai_vision/*` | `qrb_ros_nn_inference` + `qrb_ros_camera` | Perception; no robot, so the value is Behaviors and the Desktop App |
+| `ai_vision/*` | `qrb_ros_nn_inference` + `qrb_ros_camera` | Perception with no robot: ported only as part of an application that uses it |
 | `ai_audio/*` | Speech recognition, TTS | No MoveIt Pro counterpart today |
 
 ---

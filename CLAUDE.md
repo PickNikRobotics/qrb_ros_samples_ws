@@ -47,11 +47,15 @@ changing it.
 around them (`COLCON_IGNORE`, `colcon.pkg`, skipped `rosdep` keys) and their source commit in their
 `VENDORED.md`.
 
-## Ports keep the original's behavior
+## Ports are end-to-end MoveIt Pro applications
 
-Each port keeps Qualcomm's sequence, targets, and parameters. Do not fix a sample's defects; document them in
-the guide's Appendix A. Change a value only when it breaks the original's own sequence in the Simulator, and
-list that change there too.
+This is a MoveIt Pro workspace, like `moveit_pro_example_ws`: each package is an application a user runs end
+to end from the Desktop App. An application has a robotics aspect: a robot moving in an environment
+qualifies. A sample with none, such as running an accelerated AI model on an image, belongs here only as
+part of an application that uses it; the aim is a robotics use case for every hardware-accelerated sample.
+
+Keep the design and implementation of the application being ported. You may fix its defects and tune its
+values; list each change in the guide's Appendix A.
 
 ## The guide, the skill, and the README are linked
 

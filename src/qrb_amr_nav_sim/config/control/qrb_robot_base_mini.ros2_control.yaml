@@ -11,7 +11,7 @@ controller_manager:
 # Replaces the gz-sim-diff-drive-system plugin in qrb_ros_sim_gazebo/urdf/xacro/gazebo_qrb_robot_base_diff_drive.xacro.
 # wheel_separation, wheel_radius, and the 1.125 separation multiplier are Qualcomm's values
 # (qrb_robot_base_mini.urdf, gazebo_qrb_robot_base_mini.urdf.xacro). In MuJoCo that multiplier turns about 9% faster
-# than commanded (test/offline_check.py). Kept at Qualcomm's value per the migration's known-defect policy.
+# than commanded (test/offline_check.py). Not fixed yet (guide, Appendix A).
 platform_velocity_controller:
   ros__parameters:
     left_wheel_names: ["wheel_left_joint"]
